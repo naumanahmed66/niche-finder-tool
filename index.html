@@ -1,0 +1,715 @@
+import { useState } from "react";
+
+const NICHES = {
+  UK: ["Accountants & Bookkeepers", "Solicitors / Law Firms", "Dentists & Private Clinics", "Estate Agents", "Plumbers & Tradespeople", "Roofers", "Mortgage Brokers", "Physio & Osteopaths", "Cosmetic Clinics", "Driving Schools"],
+  US: ["HVAC Companies", "Personal Injury Lawyers", "Roofing Contractors", "Med Spas & Aesthetics", "Real Estate Agents", "Plumbers", "Chiropractors", "Auto Repair Shops", "Dental Clinics", "Home Remodeling"]
+};
+
+const CITIES = {
+  UK: ["London", "Manchester", "Birmingham", "Leeds", "Glasgow", "Bristol", "Sheffield", "Liverpool", "Edinburgh", "Leicester"],
+  US: ["New York", "Los Angeles", "Chicago", "Houston", "Phoenix", "Philadelphia", "Dallas", "Miami", "Atlanta", "Seattle"]
+};
+
+export default function SEOProspectTool() {
+  const [market, setMarket] = useState("UK");
+  const [niche, setNiche] = useState("");
+  const [city, setCity] = useState("");
+  const [customCity, setCustomCity] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [results, setResults] = useState(null);
+  const [error, setError] = useState("");
+  const [activeProspect, setActiveProspect] = useState(0);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [copied, setCopied] = useState("");
+
+  const targetCity = customCity || city;
+
+  const generate = async () => {
+    if (!niche || !targetCity) {
+      setError("Please select a niche and city.");
+      return;
+    }
+    setError("");
+    setLoading(true);
+    setResults(null);
+    setActiveProspect(0);
+
+    const prompt = `You are an expert SEO outreach strategist. Generate a list of 5 realistic prospect profiles for SEO services outreach in the ${market} market.
+
+Niche: ${niche}
+Location: ${targetCity}, ${market}
+Currency: ${market === "UK" ? "GBP (£)" : "USD ($)"}
+
+Return ONLY valid JSON (no markdown, no backticks) in this exact structure:
+{
+  "market_insight": "2-3 sentence overview of SEO opportunity in this niche+location",
+  "avg_monthly_budget": "e.g. £500–£1,200/mo",
+  "pain_points": ["pain point 1", "pain point 2", "pain point 3"],
+  "prospects": [
+    {
+      "business_name": "realistic business name",
+      "owner_name": "realistic first name",
+      "business_type": "specific type e.g. family law firm",
+      "website_issue": "specific SEO weakness e.g. No Google Business Profile, thin service pages",
+      "estimated_revenue": "e.g. £200k–£500k/yr",
+      "ranking_gap": "e.g. Ranking p3 for branded only, missing all local map pack",
+      "pitch_angle": "1 compelling sentence hook for cold outreach",
+      "email_subject": "punchy email subject line",
+      "email_body": "Full personalised cold email (150–200 words). Professional, specific, value-first. Include a specific SEO observation, a benefit statement, and a soft CTA. Sign off as 'Noman, SEO Consultant'.",
+      "monthly_value": "e.g. £600/mo",
+      "close_probability": "High / Medium / Low",
+      "follow_up_tip": "one specific follow-up tactic"
+    }
+  ]
+}`;
+
+    try {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+
+      const data = await response.json();
+      const text = data.content?.find(b => b.type === "text")?.text || "";
+      const clean = text.replace(/```json|```/g, "").trim();
+      const parsed = JSON.parse(clean);
+      setResults(parsed);
+    } catch (e) {
+      setError("Generation failed. Please try again.");
+    }
+    setLoading(false);
+  };
+
+  const copyToClipboard = (text, key) => {
+    navigator.clipboard.writeText(text);
+    setCopied(key);
+    setTimeout(() => setCopied(""), 2000);
+  };
+
+  const p = results?.prospects?.[activeProspect];
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#0a0a0f",
+      fontFamily: "'Courier New', monospace",
+      color: "#e8e8e0",
+      padding: "0"
+    }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap');
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        .header {
+          border-bottom: 1px solid #1e1e2a;
+          padding: 28px 40px;
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          background: #0a0a0f;
+        }
+
+        .logo-dot {
+          width: 10px; height: 10px;
+          background: #c8f03c;
+          border-radius: 50%;
+          animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.3; }
+        }
+
+        .logo-text {
+          font-family: 'DM Serif Display', serif;
+          font-size: 22px;
+          letter-spacing: -0.5px;
+          color: #fff;
+        }
+
+        .logo-sub {
+          font-family: 'DM Mono', monospace;
+          font-size: 11px;
+          color: #555;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          margin-left: auto;
+        }
+
+        .main { padding: 40px; max-width: 1100px; margin: 0 auto; }
+
+        .controls {
+          background: #0f0f18;
+          border: 1px solid #1e1e2a;
+          border-radius: 4px;
+          padding: 32px;
+          margin-bottom: 32px;
+        }
+
+        .controls-title {
+          font-family: 'DM Serif Display', serif;
+          font-size: 28px;
+          color: #fff;
+          margin-bottom: 6px;
+        }
+
+        .controls-sub {
+          font-family: 'DM Mono', monospace;
+          font-size: 11px;
+          color: #555;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          margin-bottom: 28px;
+        }
+
+        .field-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr auto;
+          gap: 12px;
+          align-items: end;
+        }
+
+        .field label {
+          display: block;
+          font-family: 'DM Mono', monospace;
+          font-size: 10px;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          color: #555;
+          margin-bottom: 8px;
+        }
+
+        .market-toggle {
+          display: flex;
+          border: 1px solid #1e1e2a;
+          border-radius: 3px;
+          overflow: hidden;
+          height: 46px;
+        }
+
+        .market-btn {
+          flex: 1;
+          border: none;
+          background: transparent;
+          color: #555;
+          font-family: 'DM Mono', monospace;
+          font-size: 13px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.15s;
+          letter-spacing: 1px;
+        }
+
+        .market-btn.active {
+          background: #c8f03c;
+          color: #0a0a0f;
+        }
+
+        select, input {
+          width: 100%;
+          height: 46px;
+          background: #0a0a0f;
+          border: 1px solid #1e1e2a;
+          border-radius: 3px;
+          color: #e8e8e0;
+          font-family: 'DM Mono', monospace;
+          font-size: 13px;
+          padding: 0 14px;
+          outline: none;
+          transition: border-color 0.15s;
+          appearance: none;
+        }
+
+        select:focus, input:focus { border-color: #c8f03c; }
+        select option { background: #0f0f18; }
+
+        .generate-btn {
+          height: 46px;
+          padding: 0 28px;
+          background: #c8f03c;
+          color: #0a0a0f;
+          border: none;
+          border-radius: 3px;
+          font-family: 'DM Mono', monospace;
+          font-size: 13px;
+          font-weight: 500;
+          letter-spacing: 1px;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: all 0.15s;
+        }
+
+        .generate-btn:hover:not(:disabled) { background: #d4f54a; transform: translateY(-1px); }
+        .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        .error { color: #ff6b6b; font-size: 12px; margin-top: 10px; font-family: 'DM Mono', monospace; }
+
+        .loading {
+          text-align: center;
+          padding: 80px 0;
+          color: #555;
+        }
+
+        .loading-bar {
+          width: 200px;
+          height: 2px;
+          background: #1e1e2a;
+          margin: 20px auto 0;
+          border-radius: 2px;
+          overflow: hidden;
+        }
+
+        .loading-fill {
+          height: 100%;
+          background: #c8f03c;
+          width: 40%;
+          animation: slide 1.2s ease-in-out infinite;
+        }
+
+        @keyframes slide {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(350%); }
+        }
+
+        .results-grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+
+        .prospect-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .prospect-card {
+          background: #0f0f18;
+          border: 1px solid #1e1e2a;
+          border-radius: 3px;
+          padding: 16px;
+          cursor: pointer;
+          transition: all 0.15s;
+        }
+
+        .prospect-card:hover { border-color: #333; }
+        .prospect-card.active { border-color: #c8f03c; background: #111118; }
+
+        .prospect-card-name {
+          font-family: 'DM Serif Display', serif;
+          font-size: 15px;
+          color: #fff;
+          margin-bottom: 4px;
+        }
+
+        .prospect-card-type {
+          font-family: 'DM Mono', monospace;
+          font-size: 10px;
+          color: #555;
+          text-transform: uppercase;
+          letter-spacing: 1px;
+          margin-bottom: 10px;
+        }
+
+        .badge {
+          display: inline-block;
+          padding: 2px 8px;
+          border-radius: 2px;
+          font-family: 'DM Mono', monospace;
+          font-size: 10px;
+          font-weight: 500;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+        }
+
+        .badge-high { background: rgba(200,240,60,0.15); color: #c8f03c; }
+        .badge-medium { background: rgba(255,180,0,0.15); color: #ffb400; }
+        .badge-low { background: rgba(255,100,100,0.15); color: #ff6464; }
+
+        .detail-panel {
+          background: #0f0f18;
+          border: 1px solid #1e1e2a;
+          border-radius: 4px;
+          overflow: hidden;
+        }
+
+        .detail-header {
+          padding: 24px 28px;
+          border-bottom: 1px solid #1e1e2a;
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+        }
+
+        .detail-name {
+          font-family: 'DM Serif Display', serif;
+          font-size: 26px;
+          color: #fff;
+          margin-bottom: 4px;
+        }
+
+        .detail-meta {
+          font-family: 'DM Mono', monospace;
+          font-size: 11px;
+          color: #555;
+          letter-spacing: 1px;
+        }
+
+        .detail-value {
+          font-family: 'DM Mono', monospace;
+          font-size: 22px;
+          color: #c8f03c;
+          font-weight: 500;
+        }
+
+        .tabs {
+          display: flex;
+          border-bottom: 1px solid #1e1e2a;
+          padding: 0 28px;
+        }
+
+        .tab {
+          font-family: 'DM Mono', monospace;
+          font-size: 11px;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          color: #555;
+          padding: 14px 0;
+          margin-right: 28px;
+          border: none;
+          background: none;
+          cursor: pointer;
+          border-bottom: 2px solid transparent;
+          transition: all 0.15s;
+        }
+
+        .tab.active { color: #c8f03c; border-bottom-color: #c8f03c; }
+        .tab:hover:not(.active) { color: #999; }
+
+        .tab-content { padding: 28px; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+        .info-item {
+          background: #0a0a0f;
+          border: 1px solid #1e1e2a;
+          border-radius: 3px;
+          padding: 16px;
+        }
+
+        .info-label {
+          font-family: 'DM Mono', monospace;
+          font-size: 10px;
+          color: #555;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          margin-bottom: 8px;
+        }
+
+        .info-value {
+          font-family: 'DM Mono', monospace;
+          font-size: 13px;
+          color: #e8e8e0;
+          line-height: 1.5;
+        }
+
+        .pitch-box {
+          background: rgba(200,240,60,0.05);
+          border: 1px solid rgba(200,240,60,0.2);
+          border-radius: 3px;
+          padding: 18px;
+          margin-bottom: 16px;
+        }
+
+        .pitch-label {
+          font-family: 'DM Mono', monospace;
+          font-size: 10px;
+          color: #c8f03c;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          margin-bottom: 10px;
+        }
+
+        .pitch-text {
+          font-family: 'DM Mono', monospace;
+          font-size: 13px;
+          color: #e8e8e0;
+          line-height: 1.6;
+          font-style: italic;
+        }
+
+        .email-box {
+          background: #0a0a0f;
+          border: 1px solid #1e1e2a;
+          border-radius: 3px;
+          overflow: hidden;
+        }
+
+        .email-header {
+          padding: 14px 18px;
+          border-bottom: 1px solid #1e1e2a;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .email-subject {
+          font-family: 'DM Mono', monospace;
+          font-size: 12px;
+          color: #c8f03c;
+        }
+
+        .copy-btn {
+          background: none;
+          border: 1px solid #1e1e2a;
+          border-radius: 2px;
+          color: #555;
+          font-family: 'DM Mono', monospace;
+          font-size: 10px;
+          letter-spacing: 1px;
+          padding: 4px 10px;
+          cursor: pointer;
+          transition: all 0.15s;
+          text-transform: uppercase;
+        }
+
+        .copy-btn:hover { border-color: #c8f03c; color: #c8f03c; }
+        .copy-btn.copied { border-color: #c8f03c; color: #c8f03c; }
+
+        .email-body {
+          padding: 20px 18px;
+          font-family: 'DM Mono', monospace;
+          font-size: 12px;
+          color: #bbb;
+          line-height: 1.8;
+          white-space: pre-wrap;
+        }
+
+        .market-overview {
+          background: #0f0f18;
+          border: 1px solid #1e1e2a;
+          border-radius: 4px;
+          padding: 24px;
+          margin-bottom: 20px;
+        }
+
+        .market-overview-title {
+          font-family: 'DM Mono', monospace;
+          font-size: 10px;
+          color: #555;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          margin-bottom: 12px;
+        }
+
+        .market-insight {
+          font-family: 'DM Mono', monospace;
+          font-size: 13px;
+          color: #bbb;
+          line-height: 1.7;
+          margin-bottom: 16px;
+        }
+
+        .pain-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .pain-tag {
+          background: #0a0a0f;
+          border: 1px solid #1e1e2a;
+          border-radius: 2px;
+          padding: 6px 12px;
+          font-family: 'DM Mono', monospace;
+          font-size: 11px;
+          color: #aaa;
+        }
+
+        @media (max-width: 768px) {
+          .main { padding: 20px; }
+          .field-row { grid-template-columns: 1fr 1fr; }
+          .results-grid { grid-template-columns: 1fr; }
+          .info-grid { grid-template-columns: 1fr; }
+        }
+      `}</style>
+
+      <div className="header">
+        <div className="logo-dot" />
+        <div className="logo-text">ProspectSEO</div>
+        <div className="logo-sub">AI Outreach Intelligence</div>
+      </div>
+
+      <div className="main">
+        <div className="controls">
+          <div className="controls-title">Generate Prospect List</div>
+          <div className="controls-sub">Select market · niche · city → get 5 ready-to-outreach profiles</div>
+
+          <div className="field-row">
+            <div className="field">
+              <label>Market</label>
+              <div className="market-toggle">
+                <button className={`market-btn ${market === "UK" ? "active" : ""}`} onClick={() => { setMarket("UK"); setNiche(""); setCity(""); }}>🇬🇧 UK</button>
+                <button className={`market-btn ${market === "US" ? "active" : ""}`} onClick={() => { setMarket("US"); setNiche(""); setCity(""); }}>🇺🇸 US</button>
+              </div>
+            </div>
+
+            <div className="field">
+              <label>Niche</label>
+              <select value={niche} onChange={e => setNiche(e.target.value)}>
+                <option value="">Select niche...</option>
+                {NICHES[market].map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </div>
+
+            <div className="field">
+              <label>City (select or type)</label>
+              {customCity === "" ?
+                <select value={city} onChange={e => { if (e.target.value === "__custom__") { setCustomCity(" "); setCity(""); } else setCity(e.target.value); }}>
+                  <option value="">Select city...</option>
+                  {CITIES[market].map(c => <option key={c} value={c}>{c}</option>)}
+                  <option value="__custom__">+ Type custom city</option>
+                </select>
+                :
+                <input
+                  placeholder="Type any city..."
+                  value={customCity.trim()}
+                  onChange={e => setCustomCity(e.target.value)}
+                  onBlur={() => { if (!customCity.trim()) setCustomCity(""); }}
+                  autoFocus
+                />
+              }
+            </div>
+
+            <div className="field">
+              <label>&nbsp;</label>
+              <button className="generate-btn" onClick={generate} disabled={loading}>
+                {loading ? "Generating..." : "→ Generate"}
+              </button>
+            </div>
+          </div>
+
+          {error && <div className="error">⚠ {error}</div>}
+        </div>
+
+        {loading && (
+          <div className="loading">
+            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 13, color: "#555", letterSpacing: 2, textTransform: "uppercase" }}>
+              Researching {niche} in {targetCity}
+            </div>
+            <div className="loading-bar"><div className="loading-fill" /></div>
+          </div>
+        )}
+
+        {results && (
+          <>
+            <div className="market-overview">
+              <div className="market-overview-title">📊 Market Intelligence — {niche} · {targetCity}</div>
+              <div className="market-insight">{results.market_insight}</div>
+              <div style={{ display: "flex", gap: 24, marginBottom: 16, flexWrap: "wrap" }}>
+                <div>
+                  <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#555", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>Avg Budget</div>
+                  <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 16, color: "#c8f03c" }}>{results.avg_monthly_budget}</div>
+                </div>
+                <div>
+                  <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#555", letterSpacing: 2, textTransform: "uppercase", marginBottom: 8 }}>Common Pain Points</div>
+                  <div className="pain-tags">
+                    {results.pain_points?.map((p, i) => <span key={i} className="pain-tag">⚡ {p}</span>)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="results-grid">
+              <div className="prospect-list">
+                {results.prospects?.map((pr, i) => (
+                  <div key={i} className={`prospect-card ${activeProspect === i ? "active" : ""}`} onClick={() => { setActiveProspect(i); setActiveTab("overview"); }}>
+                    <div className="prospect-card-name">{pr.business_name}</div>
+                    <div className="prospect-card-type">{pr.business_type}</div>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      <span className={`badge badge-${pr.close_probability?.toLowerCase()}`}>{pr.close_probability}</span>
+                      <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#c8f03c" }}>{pr.monthly_value}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {p && (
+                <div className="detail-panel">
+                  <div className="detail-header">
+                    <div>
+                      <div className="detail-name">{p.business_name}</div>
+                      <div className="detail-meta">Owner: {p.owner_name} · {p.business_type}</div>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <div className="detail-value">{p.monthly_value}</div>
+                      <div className="detail-meta">per month</div>
+                    </div>
+                  </div>
+
+                  <div className="tabs">
+                    {["overview", "email"].map(t => (
+                      <button key={t} className={`tab ${activeTab === t ? "active" : ""}`} onClick={() => setActiveTab(t)}>
+                        {t === "overview" ? "Overview" : "Cold Email"}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="tab-content">
+                    {activeTab === "overview" && (
+                      <>
+                        <div className="info-grid">
+                          <div className="info-item">
+                            <div className="info-label">SEO Weakness</div>
+                            <div className="info-value">{p.website_issue}</div>
+                          </div>
+                          <div className="info-item">
+                            <div className="info-label">Ranking Gap</div>
+                            <div className="info-value">{p.ranking_gap}</div>
+                          </div>
+                          <div className="info-item">
+                            <div className="info-label">Est. Revenue</div>
+                            <div className="info-value">{p.estimated_revenue}</div>
+                          </div>
+                          <div className="info-item">
+                            <div className="info-label">Close Probability</div>
+                            <div className="info-value">
+                              <span className={`badge badge-${p.close_probability?.toLowerCase()}`}>{p.close_probability}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="pitch-box">
+                          <div className="pitch-label">🎯 Pitch Angle</div>
+                          <div className="pitch-text">"{p.pitch_angle}"</div>
+                        </div>
+
+                        <div className="info-item" style={{ borderColor: "rgba(200,240,60,0.2)" }}>
+                          <div className="info-label">💡 Follow-Up Tip</div>
+                          <div className="info-value" style={{ color: "#bbb" }}>{p.follow_up_tip}</div>
+                        </div>
+                      </>
+                    )}
+
+                    {activeTab === "email" && (
+                      <div className="email-box">
+                        <div className="email-header">
+                          <div>
+                            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#555", letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Subject Line</div>
+                            <div className="email-subject">{p.email_subject}</div>
+                          </div>
+                          <button
+                            className={`copy-btn ${copied === "email" ? "copied" : ""}`}
+                            onClick={() => copyToClipboard(`Subject: ${p.email_subject}\n\n${p.email_body}`, "email")}
+                          >
+                            {copied === "email" ? "✓ Copied" : "Copy"}
+                          </button>
+                        </div>
+                        <div className="email-body">{p.email_body}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
